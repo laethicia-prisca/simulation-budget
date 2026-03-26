@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulateur de Budget - Ariary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+            min-height: 100vh;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
+        }
+        .input-field:focus {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+    </style>
+</head>
+<body class="py-8 px-4 md:px-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- En-tête -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-2">Simulateur de Budget</h1>
+            <p class="text-gray-600">Gérez vos finances personnelles en Ariary malgache</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-10">
+            <!-- Formulaire de saisie -->
+            <div class="lg:col-span-2">
+                <div class="glassmorphism rounded-2xl p-6 h-full">
+                    <h2 class="text-xl font-semibold text-gray-800 mb-6">Entrées du Budget</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Revenu mensuel (Ar)</label>
+                            <input type="number" id="income" class="w-full px-4 py-2 rounded-lg border border-gray-300 focus:outline-none input-field" placeholder="1 000 000">
+                        </div>
+                        
+                        <div class="mt-6">
+                            <h3 class="text-md font-medium text-gray-700 mb-3">Dépenses fixes</h3>
+                            <div id="expenses-container" class="space-y-3">
+                                <div class="flex gap-2">
+                                    <input type="text" class="flex-1 px-3 py-2 rounded-lg border border-gray-300 focus:outline-none" placeholder="Ex: Loyer">
+                                    <input type="number" class="w-32 px-3 py-2 rounded-lg border border-gray-300 focus:outline-none" placeholder="Montant (Ar)">
+                                    <button class="text-red-500 hover:text-red-700" onclick="removeExpense(this)">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button onclick="addExpense()" class="mt-3 text-sm text-indigo-600 hover:text-indigo-800 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                                </svg>
+                                Ajouter une dépense
+                            </button>
+                        </div>
+
+                        <div class="pt-4">
+                            <button onclick="calculateBudget()" class="w-full py-3 px-4 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition duration-200 btn-primary">
+                                Calculer mon budget
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Résultats -->
+            <div class="lg:col-span-3 space-y-6">
+                <!-- Section principale avec les cartes et le graphique -->
+                <div class="grid grid-cols-1 gap-6">
+                    <!-- En-tête des résultats -->
+                    <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-sm">
+                        <h2 class="text-xl font-semibold text-gray-800 mb-4">Résumé du budget</h2>
+                        
+                        <!-- Cartes de synthèse améliorées -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <!-- Revenu mensuel -->
+                            <div class="glassmorphism rounded-xl p-5 border-l-4 border-green-500">
+                                <div class="flex items-start justify-between">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-600">Revenu total</p>
+                                        <h3 id="monthly-income" class="text-2xl font-bold text-gray-800 mt-1">0 Ar</h3>
+                                    </div>
+                                    <div class="p-2 rounded-lg bg-green-50 text-green-600">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dépenses totales -->
+                            <div class="glassmorphism rounded-xl p-5 border-l-4 border-red-500">
+                                <div class="flex items-start justify-between">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-600">Dépenses totales</p>
+                                        <h3 id="total-expenses" class="text-2xl font-bold text-gray-800 mt-1">0 Ar</h3>
+                                    </div>
+                                    <div class="p-2 rounded-lg bg-red-50 text-red-600">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Solde restant -->
+                            <div class="glassmorphism rounded-xl p-5 border-l-4 border-blue-500">
+                                <div class="flex items-start justify-between">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-600">Solde restant</p>
+                                        <h3 id="remaining-balance" class="text-2xl font-bold text-gray-800 mt-1">0 Ar</h3>
+                                    </div>
+                                    <div class="p-2 rounded-lg bg-blue-50 text-blue-600">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section répartition et détails côte à côte sur grand écran -->
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                        <!-- Graphique -->
+                        <div class="glassmorphism rounded-2xl p-6 h-full">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Répartition des dépenses</h3>
+                                <span class="text-xs text-gray-500">En pourcentage</span>
+                            </div>
+                            <div class="h-64">
+                                <canvas id="expenseChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Détails des dépenses -->
+                        <div class="glassmorphism rounded-2xl p-6 h-full">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Détail des dépenses</h3>
+                                <span class="text-xs text-gray-500">Montants en Ar</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead>
+                                        <tr class="bg-gray-50/50">
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Catégorie</th>
+                                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">Montant</th>
+                                            <th class="px-4 py-3 text-right text-xs font-medium text-gray-600 uppercase tracking-wider">%</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="expense-details" class="bg-white/30 divide-y divide-gray-200">
+                                        <!-- Les détails des dépenses seront insérés ici par JavaScript -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let expenseChart = null;
+
+        // Ajouter une nouvelle dépense
+        function addExpense() {
+            const container = document.getElementById('expenses-container');
+            const expenseDiv = document.createElement('div');
+            expenseDiv.className = 'flex gap-2';
+            expenseDiv.innerHTML = `
+                <input type="text" class="flex-1 px-3 py-2 rounded-lg border border-gray-300 focus:outline-none" placeholder="Ex: Loyer">
+                <input type="number" class="w-32 px-3 py-2 rounded-lg border border-gray-300 focus:outline-none" placeholder="Montant (Ar)">
+                <button class="text-red-500 hover:text-red-700" onclick="removeExpense(this)">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            `;
+            container.appendChild(expenseDiv);
+        }
+
+        // Supprimer une dépense
+        function removeExpense(button) {
+            button.closest('div.flex').remove();
+        }
+
+        // Formater un nombre en Ariary
+        function formatAriary(amount) {
+            return new Intl.NumberFormat('fr-MG', {
+                style: 'decimal',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount) + ' Ar';
+        }
+
+        // Calculer le budget
+        function calculateBudget() {
+            // Récupérer le revenu
+            const income = parseFloat(document.getElementById('income').value) || 0;
+            
+            // Récupérer les dépenses
+            const expenseInputs = document.querySelectorAll('#expenses-container > div');
+            const expenses = [];
+            let totalExpenses = 0;
+            
+            expenseInputs.forEach(expenseDiv => {
+                const inputs = expenseDiv.querySelectorAll('input');
+                const name = inputs[0].value.trim();
+                const amount = parseFloat(inputs[1].value) || 0;
+                
+                if (name && amount > 0) {
+                    expenses.push({ name, amount });
+                    totalExpenses += amount;
+                }
+            });
+            
+            // Calculer le solde restant
+            const remainingBalance = income - totalExpenses;
+            
+            // Mettre à jour l'interface
+            document.getElementById('monthly-income').textContent = formatAriary(income);
+            document.getElementById('total-expenses').textContent = formatAriary(totalExpenses);
+            document.getElementById('remaining-balance').textContent = formatAriary(remainingBalance);
+            
+            // Mettre à jour le tableau des dépenses
+            updateExpenseDetails(expenses, totalExpenses);
+            
+            // Mettre à jour le graphique
+            updateChart(expenses, income);
+            
+            // Afficher une alerte si le solde est négatif
+            if (remainingBalance < 0) {
+                alert('Attention ! Votre solde est négatif. Vous dépensez plus que vos revenus.');
+            }
+        }
+        
+        // Mettre à jour les détails des dépenses
+        function updateExpenseDetails(expenses, totalExpenses) {
+            const tbody = document.getElementById('expense-details');
+            tbody.innerHTML = '';
+            
+            expenses.forEach(expense => {
+                const percentage = totalExpenses > 0 ? (expense.amount / totalExpenses * 100).toFixed(1) : 0;
+                
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                tr.innerHTML = `
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${expense.name}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900 text-right">${formatAriary(expense.amount)}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900 text-right">${percentage}%</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+        
+        // Mettre à jour le graphique
+        function updateChart(expenses, income) {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            
+            // Préparer les données pour le graphique
+            const labels = expenses.map(expense => expense.name);
+            const data = expenses.map(expense => expense.amount);
+            
+            // Couleurs pour les segments du graphique
+            const backgroundColors = [
+                'rgba(99, 102, 241, 0.8)',
+                'rgba(244, 63, 94, 0.8)',
+                'rgba(20, 184, 166, 0.8)',
+                'rgba(245, 158, 11, 0.8)',
+                'rgba(139, 92, 246, 0.8)',
+                'rgba(236, 72, 153, 0.8)',
+                'rgba(6, 182, 212, 0.8)'
+            ];
+            
+            // Détruire l'ancien graphique s'il existe
+            if (expenseChart) {
+                expenseChart.destroy();
+            }
+            
+            // Créer un nouveau graphique
+            expenseChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.raw || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = Math.round((value / total) * 100);
+                                    return `${label}: ${formatAriary(value)} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            // Ajouter un premier champ de dépense vide
+            addExpense();
+            
+            // Permettre d'utiliser la touche Entrée pour calculer
+            document.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculateBudget();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
